@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Camping Tracker</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    h2 { margin-bottom: 10px; }
+    ul { list-style-type: none; padding: 0; }
+    li { margin: 5px 0; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h2>Live Location Tracker</h2>
+  <ul id="user-list"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    // Send location to server every second
+    function sendLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          socket.emit('updateLocation', {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude
+          });
+        }, err => {
+          console.log('Geolocation error:', err);
+        }, { enableHighAccuracy: true });
+      }
+    }
+
+    setInterval(sendLocation, 1000); // every second
+    sendLocation();
+
+    // Receive live list from server
+    socket.on('liveUsers', users => {
+      const list = document.getElementById('user-list');
+      list.innerHTML = '';
+      users.forEach(u => {
+        const li = document.createElement('li');
+        li.textContent = `${u.name}: ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`;
+        list.appendChild(li);
+      });
+    });
+  </script>
+</body>
+</html>
